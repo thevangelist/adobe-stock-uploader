@@ -4,3 +4,4 @@ __pycache__/
 *.cube
 .pytest_cache/
 .env
+build/
