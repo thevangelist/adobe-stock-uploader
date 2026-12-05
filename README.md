@@ -1,3 +1,5 @@
+![adobe-stock-uploader](brand/banner.png)
+
 # adobe-stock-uploader
 
 Unofficial command line tool that turns a folder of drone photos and clips into Adobe Stock submissions:
