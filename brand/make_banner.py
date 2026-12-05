@@ -1,6 +1,10 @@
 """Greyscale social preview banner: rough paper background, worn wide title inked from a second photo.
 
-usage: python make_banner.py BACKGROUND OUT.png [--texture PHOTO] [--blend multiply|overlay|darken|difference]
+usage: python make_banner.py BACKGROUND OUT.png [--texture PHOTO] [--art LINEART.png]
+       [--blend multiply|overlay|darken|difference]
+
+With --art the title is set flush left in the left column and the line drawing stands on the right,
+bleeding off the bottom edge.
 """
 import argparse
 from pathlib import Path
@@ -10,8 +14,10 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 W, H = 1280, 640
-FONT = Path.home() / "Library/Fonts/Saira_Expanded-Black.ttf"
+FONT = Path.home() / "Library/Fonts/Agdasima-Bold.ttf"
 TITLE = ("ADOBE STOCK", "UPLOADER")
+TITLE_STACKED = ("ADOBE", "STOCK", "UPLOADER")
+MARGIN = 64
 
 
 def grey(path):
@@ -29,26 +35,42 @@ def noise(seed, scales):
     return (out - out.min()) / (out.max() - out.min())
 
 
-def fit_font(d, fill=0.88):
+def fit_font(d, lines, width):
     probe = ImageFont.truetype(str(FONT), 100)
-    widest = max(d.textlength(t, font=probe) for t in TITLE)
-    return ImageFont.truetype(str(FONT), int(100 * fill * W / widest))
+    widest = max(d.textlength(t, font=probe) for t in lines)
+    return ImageFont.truetype(str(FONT), int(100 * width / widest))
 
 
-def text_mask(gap=22, seed=2):
+def text_mask(lines=TITLE, x0=0, x1=W, centred=True, seed=2):
     m = Image.new("L", (W, H), 0)
     d = ImageDraw.Draw(m)
-    font = fit_font(d)
-    boxes = [d.textbbox((0, 0), t, font=font) for t in TITLE]
-    y = (H - sum(b[3] - b[1] for b in boxes) - gap) / 2
-    for t, b in zip(TITLE, boxes):
-        d.text(((W - (b[2] - b[0])) / 2 - b[0], y - b[1]), t, font=font, fill=255)
+    font = fit_font(d, lines, (x1 - x0) * (0.88 if centred else 1))
+    boxes = [d.textbbox((0, 0), t, font=font) for t in lines]
+    gap = font.size * 0.2
+    y = (H - sum(b[3] - b[1] for b in boxes) - gap * (len(lines) - 1)) / 2
+    for t, b in zip(lines, boxes):
+        x = x0 + ((x1 - x0) - (b[2] - b[0])) / 2 if centred else x0
+        d.text((x - b[0], y - b[1]), t, font=font, fill=255)
         y += b[3] - b[1] + gap
     a = np.asarray(m.filter(ImageFilter.GaussianBlur(1.6)), np.float32) / 255
     # Rough edges: noise shifts the threshold, so the outline frays like a worn stamp.
     a = np.clip((a + (noise(seed, (2, 5, 12)) - 0.5) * 0.7 - 0.5) * 8 + 0.5, 0, 1)
     wear = noise(seed + 1, (3, 9, 40))
     return a * np.clip((wear - 0.12) * 6, 0, 1)
+
+
+def art_mask(path, top=0.07):
+    """Line drawing as ink coverage, scaled so it stands from near the top and bleeds off the bottom."""
+    im = Image.open(path).convert("LA")
+    a = np.asarray(im, np.float32) / 255
+    ink = (1 - a[..., 0]) * a[..., 1]
+    h = int(H * (1 - top) * 1.08)
+    w = int(ink.shape[1] * h / ink.shape[0])
+    ink = cv2.resize(ink, (w, h), interpolation=cv2.INTER_AREA)
+    out = np.zeros((H, W), np.float32)
+    y0, x0 = int(H * top), W - MARGIN - w
+    out[y0:, x0:x0 + w] = ink[: H - y0]
+    return out, x0
 
 
 def press(mask, paper, texture):
@@ -71,15 +93,19 @@ BLENDS = {
 }
 
 
-def make(background, out, texture=None, blend="multiply"):
+def make(background, out, texture=None, blend="multiply", art=None):
     paper = grey(background)
     lo, hi = np.percentile(paper, [1, 99])
     # High key: paper sits near white with only its fibres left as texture.
     bg = white_vignette(0.86 + 0.13 * np.clip((paper - lo) / (hi - lo + 1e-6), 0, 1))
     src = grey(texture) if texture else np.ascontiguousarray(grey(background)[::-1, ::-1])
     ink = np.full_like(bg, 0.05)
-    shape = text_mask()
-    t = press(shape, paper, src)
+    if art:
+        drawing, left = art_mask(art)
+        shape = text_mask(TITLE_STACKED, MARGIN + 16, left - MARGIN, centred=False)
+    else:
+        drawing, shape = np.zeros_like(bg), text_mask()
+    t = press(np.maximum(shape, drawing), paper, src)
     img = bg * (1 - t) + BLENDS[blend](bg, ink) * t
     # Debossed impression, light from top left: shadow inside the top-left edges,
     # a lit floor at the bottom-right inside, and the pressed paper rim catching light outside.
@@ -114,5 +140,8 @@ if __name__ == "__main__":
     ap.add_argument("out")
     ap.add_argument("--texture")
     ap.add_argument("--blend", default="multiply", choices=BLENDS)
+    ap.add_argument("--art")
+    ap.add_argument("--font", type=Path, default=FONT)
     a = ap.parse_args()
-    make(a.background, a.out, a.texture, a.blend)
+    FONT = a.font
+    make(a.background, a.out, a.texture, a.blend, a.art)
