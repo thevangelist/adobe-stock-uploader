@@ -1,14 +1,14 @@
 {
-  "base_keywords": ["aerial", "drone", "Finland", "forest", "lake", "nature", "landscape", "from above"],
+  "base_keywords": ["Finland", "forest", "lake", "nature", "landscape", "outdoors", "scenic", "evening"],
   "category": 11,
   "assets": {
     "DJI_0003.jpg": {
-      "title": "Aerial view of lake and boreal forest at dusk",
+      "title": "Lake and boreal forest at dusk",
       "keywords": ["dusk", "islands", "evening sky"]
     },
     "DJI_0008.mp4": {
-      "title": "Drone flies over misty forest toward a lake",
-      "keywords": ["mist", "fly forward", "4K"]
+      "title": "Camera pans across misty forest toward a lake",
+      "keywords": ["mist", "pan", "4K"]
     }
   }
 }

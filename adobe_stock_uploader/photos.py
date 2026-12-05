@@ -1,4 +1,4 @@
-"""Develop raw photos with darktable, grade them for stock and drop near-duplicates."""
+"""Develop raw photos with darktable (or read JPEG/TIFF), grade them for stock and drop near-duplicates."""
 import os
 import subprocess
 import tempfile
@@ -11,6 +11,7 @@ from PIL import Image
 
 DARKTABLE = "/Applications/darktable.app/Contents/MacOS/darktable-cli"
 RAW = {".dng", ".arw", ".cr2", ".cr3", ".nef", ".raf", ".orf", ".rw2"}
+RASTER = {".jpg", ".jpeg", ".tif", ".tiff"}
 LUM = np.array([0.2126, 0.7152, 0.0722], np.float32)
 
 
@@ -72,19 +73,37 @@ def drop_similar(paths, threshold=0.93):
     return keep
 
 
+def sources(shoot: Path):
+    """Raw files, plus JPEG/TIFF that have no raw twin (camera RAW+JPEG pairs use the raw)."""
+    files = [p for p in shoot.iterdir() if p.is_file()]
+    raw_stems = {p.stem for p in files if p.suffix.lower() in RAW}
+    return sorted(p for p in files if p.suffix.lower() in RAW
+                  or (p.suffix.lower() in RASTER and p.stem not in raw_stems))
+
+
+def read16(path):
+    img = cv2.imread(str(path), cv2.IMREAD_UNCHANGED)
+    if img.ndim == 2:
+        img = cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)
+    img = img[..., :3][..., ::-1]
+    return img.astype(np.uint16) * 257 if img.dtype == np.uint8 else img
+
+
 def run(shoot: Path, out: Path):
     out.mkdir(parents=True, exist_ok=True)
-    raws = sorted(p for p in shoot.iterdir() if p.suffix.lower() in RAW)
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
-        for raw in raws:
-            tiff = tmp / f"{raw.stem}.tif"
-            develop(raw, tiff, tmp / "dtconf")
-            out_jpg = out / f"{raw.stem}.jpg"
-            img = grade(cv2.imread(str(tiff), cv2.IMREAD_UNCHANGED)[..., ::-1])
+        for src in sources(shoot):
+            path = src
+            if src.suffix.lower() in RAW:
+                path = tmp / f"{src.stem}.tif"
+                develop(src, path, tmp / "dtconf")
+            out_jpg = out / f"{src.stem}.jpg"
+            img = grade(read16(path))
             Image.fromarray((img * 255 + 0.5).astype(np.uint8)).save(out_jpg, quality=95, subsampling=0)
-            tiff.unlink()
-            print("developed", out_jpg.name, flush=True)
+            if path != src:
+                path.unlink()
+            print("graded", out_jpg.name, flush=True)
     graded = sorted(out.glob("*.jpg"))
     # Adobe only reads files at the top level, so a subfolder keeps rejects out of the upload.
     for p in sorted(set(graded) - set(drop_similar(graded))):

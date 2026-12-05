@@ -1,4 +1,4 @@
-"""HLG (BT.2020) to Rec.709 SDR 3D LUT for drone footage."""
+"""HLG (BT.2020) to Rec.709 SDR 3D LUT for HDR footage from phones and drones."""
 import numpy as np
 
 N = 65

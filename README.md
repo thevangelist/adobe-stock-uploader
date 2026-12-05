@@ -1,18 +1,18 @@
-![adobe-stock-uploader](brand/banner.png)
+![Adobe Stock Uploader](brand/banner.png)
 
-# adobe-stock-uploader
+# Adobe Stock Uploader
 
-Unofficial command line tool that turns a folder of drone photos and clips into Adobe Stock submissions:
+Unofficial command line tool that turns a folder of photos and clips into Adobe Stock submissions:
 developed photos, trimmed and graded clips, titles and keywords, and an SFTP upload.
 
 Not affiliated with Adobe.
 
 ## What it does
 
-- `asu photos SHOOT` develops raw files with darktable, lifts shadows without blowing the sky, and moves
+- `asu photos SHOOT` develops raw files with darktable (JPEG and TIFF are read as they are), lifts shadows without blowing the sky, and moves
   near-duplicate frames to `stock-photos/similar/` (Adobe rejects similar submissions).
 - `asu videos SHOOT` measures camera motion with optical flow, keeps the longest stretch that moves one way
-  without jerks (5 to 20 s; a clip that never moves is kept as a static shot), converts HLG to Rec.709 and
+  without jerks (5 to 20 s; a clip that never moves is kept as a static shot), converts HLG footage to Rec.709 and
   renders H.264 4K without audio to `stock-videos/`. `--dry-run` prints the chosen ranges only.
 - `asu tag SHOOT` writes a `shoot.json` template on first run. Fill in titles (max 200 chars; under 70 reads best in search) and keywords
   (at least 5, max 49), run it again: it writes a `.txt` next to each file, embeds IPTC/XMP into photos and
@@ -26,7 +26,7 @@ Category and the "recognizable people or property" answer are still set in the p
 
 ## Setup
 
-Needs macOS, Python 3.11+, ffmpeg, exiftool and darktable.
+Needs macOS, Python 3.11+, ffmpeg, exiftool and darktable (for raw files).
 
 ```sh
 python3 -m venv .venv && .venv/bin/pip install -e . pytest

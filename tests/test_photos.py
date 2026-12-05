@@ -43,3 +43,17 @@ def test_grade_output_is_in_range_and_shape():
     img = np.random.default_rng(0).integers(0, 65535, (100, 150, 3)).astype(np.uint16)
     out = grade(img)
     assert out.shape == (100, 150, 3) and out.min() >= 0 and out.max() <= 1
+
+
+def test_sources_prefer_raw_over_its_jpeg_twin(tmp_path):
+    from adobe_stock_uploader.photos import sources
+    for n in ("a.DNG", "a.JPG", "b.jpg", "c.tif", "d.mp4", "notes.txt"):
+        (tmp_path / n).write_bytes(b"x")
+    assert [p.name for p in sources(tmp_path)] == ["a.DNG", "b.jpg", "c.tif"]
+
+
+def test_read16_scales_8bit_jpeg_to_16bit_rgb(tmp_path):
+    from adobe_stock_uploader.photos import read16
+    Image.new("RGB", (4, 4), (255, 0, 0)).save(tmp_path / "r.png")
+    img = read16(tmp_path / "r.png")
+    assert img.dtype == np.uint16 and tuple(img[0, 0]) == (65535, 0, 0)

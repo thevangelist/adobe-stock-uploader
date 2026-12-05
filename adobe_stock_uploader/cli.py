@@ -5,9 +5,9 @@ from . import metadata, photos, upload, video
 
 
 def main():
-    ap = argparse.ArgumentParser(prog="asu", description="Adobe Stock uploader for drone shoots (unofficial)")
+    ap = argparse.ArgumentParser(prog="asu", description="Adobe Stock uploader for a folder of photos and clips (unofficial)")
     ap.add_argument("command", choices=["photos", "videos", "tag", "upload", "all"])
-    ap.add_argument("shoot", type=Path, help="folder with the raw photos and clips")
+    ap.add_argument("shoot", type=Path, help="folder with the photos and clips")
     ap.add_argument("--dry-run", action="store_true", help="videos: only print the chosen ranges; upload: only list")
     args = ap.parse_args()
     shoot = args.shoot.expanduser().resolve()

@@ -1,4 +1,4 @@
-"""Find the steady one-direction stretch of each drone clip, grade it to Rec.709 and render it."""
+"""Find the steady one-direction stretch of each clip, convert HLG to Rec.709 when needed and render it."""
 import subprocess
 from pathlib import Path
 
@@ -63,11 +63,13 @@ def select(m, static_speed=0.3, max_jerk=0.4, min_cos=0.85):
     return (a, b) if b - a >= MIN_LEN else None
 
 
-def render(src, dst, start, length, lut):
-    vf = (f"scale=in_color_matrix=bt2020:in_range=tv:out_range=pc,format=gbrp16le,"
-          f"lut3d=file={lut}:interp=tetrahedral,scale=out_color_matrix=bt709:in_range=pc:out_range=tv,format=yuv420p,"
-          # Frames keep the source HLG tags otherwise, and players would decode SDR pixels as HDR.
-          f"setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709")
+def render(src, dst, start, length, lut=None):
+    """lut=None for SDR sources: trim and encode only."""
+    grade = (f"scale=in_color_matrix=bt2020:in_range=tv:out_range=pc,format=gbrp16le,"
+             f"lut3d=file={lut}:interp=tetrahedral,scale=out_color_matrix=bt709:in_range=pc:out_range=tv,"
+             if lut else "")
+    # Frames keep the source HLG tags otherwise, and players would decode SDR pixels as HDR.
+    vf = grade + "format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709"
     subprocess.run(["ffmpeg", "-hide_banner", "-stats", "-loglevel", "error", "-y", "-ss", f"{start:.2f}",
                     "-t", f"{length:.2f}", "-i", str(src), "-map", "0:v:0", "-an", "-vf", vf,
                     "-c:v", "libx264", "-preset", "slow", "-crf", "14", "-profile:v", "high",
@@ -94,8 +96,5 @@ def run(shoot: Path, out: Path, dry_run=False):
         print(f"{src.name}: {a:.1f}-{b:.1f} s ({b - a:.1f} s)", flush=True)
         if dry_run:
             continue
-        if not is_hlg(src):
-            print(f"  {src.name} is not HLG; rendering without the LUT is not supported yet, skipped")
-            continue
-        render(src, out / f"{src.stem}.mp4", a, b - a, lut)
+        render(src, out / f"{src.stem}.mp4", a, b - a, lut if is_hlg(src) else None)
     lut.unlink()

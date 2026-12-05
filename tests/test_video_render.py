@@ -25,3 +25,12 @@ def test_rendered_clip_is_tagged_rec709_not_hlg(tmp_path):
     video.render(src, out, 0, 0.5, lut)
     assert probe(out) == "bt709,bt709,bt709"
     assert not video.is_hlg(out)
+
+
+def test_sdr_clip_is_trimmed_without_the_lut_and_tagged_rec709(tmp_path):
+    src, out = tmp_path / "sdr.mp4", tmp_path / "out.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=320x180:rate=25:duration=1",
+                    "-pix_fmt", "yuv420p", "-c:v", "libx264", str(src)], check=True)
+    assert not video.is_hlg(src)
+    video.render(src, out, 0, 0.5)
+    assert probe(out) == "bt709,bt709,bt709"
