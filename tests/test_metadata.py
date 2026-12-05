@@ -25,7 +25,7 @@ def test_keywords_dedupe_case_insensitively_own_first_and_cap_at_49():
 def test_problems_flag_missing_long_titles_and_few_keywords():
     cfg = {"base_keywords": [], "assets": {
         "a.jpg": {"title": "", "keywords": ["a", "b", "c", "d", "e"]},
-        "b.jpg": {"title": "x" * 71, "keywords": ["a", "b", "c", "d", "e"]},
+        "b.jpg": {"title": "x" * 201, "keywords": ["a", "b", "c", "d", "e"]},
         "c.jpg": {"title": "ok", "keywords": ["a"]},
         "d.jpg": {"title": "ok", "keywords": ["a", "b", "c", "d", "e"]}}}
     errs = metadata.problems(cfg)
@@ -47,6 +47,8 @@ def test_tag_writes_sidecar_csv_and_embedded_keywords(tmp_path):
         "assets": {"a.jpg": {"title": "Lake from above", "keywords": ["lake", "forest", "dusk"]}}}))
     assert metadata.run(root, [photos]) is True
     assert "Lake from above" in (photos / "a.txt").read_text()
+    raw = (photos / "adobe-stock.csv").read_bytes()
+    assert raw.startswith(b"Filename,Title,Keywords,Category,Releases\n") and b"\r" not in raw
     rows = list(csv.reader(open(photos / "adobe-stock.csv")))
     assert rows[1] == ["a.jpg", "Lake from above", "lake, forest, dusk, aerial, Finland", "11", ""]
     out = subprocess.run(["exiftool", "-s3", "-Keywords", "-Title", str(photos / "a.jpg")],

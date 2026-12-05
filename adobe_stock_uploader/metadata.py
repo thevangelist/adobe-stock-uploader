@@ -5,7 +5,8 @@ import subprocess
 from pathlib import Path
 
 MEDIA = {".jpg", ".jpeg", ".mp4", ".mov"}
-MAX_TITLE, MAX_KEYWORDS = 70, 49
+# Limits from Adobe's sample upload CSV.
+MAX_TITLE, MAX_KEYWORDS = 200, 49
 LANDSCAPES = 11
 
 
@@ -70,7 +71,7 @@ def run(shoot: Path, folders):
                 embed(p, a["title"], kw)
             rows.append([p.name, a["title"], ", ".join(kw), a.get("category", cfg.get("category", LANDSCAPES)), ""])
         with open(folder / "adobe-stock.csv", "w", newline="", encoding="utf-8") as f:
-            w = csv.writer(f)
+            w = csv.writer(f, lineterminator="\n")
             w.writerow(["Filename", "Title", "Keywords", "Category", "Releases"])
             w.writerows(rows)
     return True

@@ -12,7 +12,7 @@ Not affiliated with Adobe.
 - `asu videos SHOOT` measures camera motion with optical flow, keeps the longest stretch that moves one way
   without jerks (5 to 20 s; a clip that never moves is kept as a static shot), converts HLG to Rec.709 and
   renders H.264 4K without audio to `stock-videos/`. `--dry-run` prints the chosen ranges only.
-- `asu tag SHOOT` writes a `shoot.json` template on first run. Fill in titles (max 70 chars) and keywords
+- `asu tag SHOOT` writes a `shoot.json` template on first run. Fill in titles (max 200 chars; under 70 reads best in search) and keywords
   (at least 5, max 49), run it again: it writes a `.txt` next to each file, embeds IPTC/XMP into photos and
   writes `adobe-stock.csv` per folder. See `examples/shoot.example.json`.
 - `asu upload SHOOT` sends the media files flat to `sftp.contributor.adobestock.com`, skipping files already
